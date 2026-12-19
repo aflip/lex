@@ -1,0 +1,7 @@
+Example condition one
+Example condition two
+Example condition with a longer name
+Placeholder term alpha
+Placeholder term beta
+Sample symptom gamma
+Sample procedure delta

@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Terms Search</title>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"
+        integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK"
+        crossorigin="anonymous"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/typeahead.js/0.11.1/typeahead.bundle.min.js"
+        integrity="sha384-BdjsH97+KNxfKcYg/6SnokfwHP6QlMxt/Feedfq5IhIM7QHtYve/dYyKz0sc84fD"
+        crossorigin="anonymous"></script>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM"
+        crossorigin="anonymous">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+        integrity="sha384-3B6NwesSXE7YJlcLI9RpRqGf2p/EgVH8BgoKTaUrmKNDkHPStTQ3EyoYjCGXaOTS"
+        crossorigin="anonymous">
+
+
+    <style>
+        body {
+            background-color: #f5f8fa;
+            padding-top: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+        }
+
+        .search-container {
+            background-color: #ffffff;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        h4 {
+            margin-bottom: 20px;
+        }
+
+        /* Typeahead.js specific styling */
+        .tt-menu {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            z-index: 1000;
+            display: none;
+            float: left;
+            min-width: 160px;
+            padding: 5px 0;
+            margin: 2px 0 0;
+            list-style: none;
+            font-size: 1rem;
+            text-align: left;
+            background-color: #fff;
+            border: 1px solid rgba(0, 0, 0, .15);
+            border-radius: 4px;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, .175);
+            background-clip: padding-box;
+        }
+
+        .tt-suggestion {
+            display: block;
+            padding: 3px 20px;
+            clear: both;
+            font-weight: normal;
+            line-height: 1.5;
+            color: #333;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tt-suggestion.tt-cursor,
+        .tt-suggestion:hover {
+            color: #fff;
+            background-color: #007bff;
+            text-decoration: none;
+        }
+
+        /* Spinner styling */
+        #loading-spinner {
+            margin-top: 10px;
+        }
+
+        /* Styling for Selected Diagnoses section */
+        #selected-diagnoses-display {
+            background-color: #e9ecef;
+            /* Light grey background */
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 1px solid #ced4da;
+        }
+
+        #selected-diagnoses-display h5 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #ced4da;
+            padding-bottom: 5px;
+        }
+
+        #selected-diagnoses-display ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        #selected-diagnoses-display li {
+            background-color: #f8f9fa;
+            /* Lighter background for items */
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 8px 12px;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            word-break: break-word;
+            /* Allow long text to break */
+        }
+
+        #selected-diagnoses-display li strong {
+            margin-right: 5px;
+            /* Space between code and title */
+        }
+
+        .remove-selected {
+            cursor: pointer;
+            color: #dc3545;
+            /* Danger color */
+            margin-left: 10px;
+        }
+
+        .remove-selected:hover {
+            color: #c82333;
+        }
+
+        .autocomplete-dropdown {
+            position: absolute;
+            width: 100%;
+            max-height: 300px;
+            overflow-y: auto;
+            background-color: #fff;
+            border: 1px solid #ced4da;
+            border-radius: 0 0 0.25rem 0.25rem;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+            z-index: 1000;
+            /* Position it properly relative to the input field */
+            top: 38px;
+            /* Adjust this value to position the dropdown below the input */
+            left: 0;
+        }
+
+        /* Make sure the input group is positioned relatively */
+        .input-group {
+            position: relative;
+        }
+
+        .autocomplete-item {
+            padding: 8px 12px;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .autocomplete-item:hover,
+        .autocomplete-item.selected {
+            background-color: #007bff;
+            color: #fff;
+        }
+
+        .no-results {
+            padding: 8px 12px;
+            color: #6c757d;
+            font-style: italic;
+        }
+
+
+    </style>
+</head>
+
+<body>
+    <div class="container mt-4">
+        <h2 class="mb-4 text-center">Medical Term to ICD-11 Code Search</h2>
+
+        <div class="search-container">
+            <div id="selected-diagnoses-display" style="display: none;">
+                <h5>Selected Diagnoses:</h5>
+                <ul>
+                </ul>
+            </div>
+            <div class="mb-3">
+                <label for="diagnosis-search-input" class="form-label">Enter Medical Term</label>
+                <div class="input-group">
+                    <input type="text" class="form-control typeahead" id="diagnosis-search-input"
+                        placeholder="Type a medical term...">
+                    <button class="btn btn-primary" type="button" id="search-button">Search</button>
+                </div>
+            </div>
+        </div>
+
+
+        <div id="search-results">
+            <div class="alert alert-info">Start typing and select a term or click Search to find ICD-11 codes.</div>
+        </div>
+
+        <div class="mt-4 text-center">
+            <button class="btn btn-danger" id="clear-selected-button">Clear All Selected</button>
+        </div>
+
+
+    </div>
+    <script>
+        // Global variable to store selected diagnoses
+        let selectedDiagnoses = [];
+        const STORAGE_KEY = 'selectedDiagnoses'; // Key for localStorage
+
+        // Variables to store info about the last search results displayed
+        let lastOriginalSearchTerm = '';
+        let lastFuzzyMatchedTerm = null; // Stores the term from ALL_SNOMED_TERMS if fuzzy match was used
+        let wasLastSearchFuzzy = false; // Flag indicating if fuzzy match was used for the last search
+
+
+        // --- Load/Save Selected Diagnoses using localStorage ---
+        function loadSelectedDiagnoses() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            try {
+                // Parse the JSON string, default to empty array if null or parsing fails
+                selectedDiagnoses = saved ? JSON.parse(saved) : [];
+                console.log("Loaded selected diagnoses:", selectedDiagnoses);
+            } catch (e) {
+                console.error("Error loading selected diagnoses from localStorage:", e);
+                selectedDiagnoses = []; // Reset to empty array on error
+            }
+        }
+
+        function saveSelectedDiagnoses() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(selectedDiagnoses));
+                console.log("Saved selected diagnoses to localStorage:", selectedDiagnoses);
+            } catch (e) {
+                console.error("Error saving selected diagnoses to localStorage:", e);
+                // Handle potential storage full errors if necessary
+            }
+        }
+
+        // Finds result checkboxes by code and original term without building a selector from raw strings
+        // (a term containing a quote would otherwise break the selector)
+        function findResultCheckboxes(code, originalTerm) {
+            return $('#search-results input[type="checkbox"]').filter(function () {
+                return $(this).attr('data-code') === String(code) &&
+                    $(this).attr('data-original-term') === String(originalTerm);
+            });
+        }
+
+        // --- Save Selected Diagnoses to Backend ---
+        function saveSelectionsToBackend(originalTerm, selectedItemsForTerm, fuzzyMatchedTerm, wasFuzzy) {
+            if (selectedItemsForTerm.length === 0) {
+                console.log("No items selected for term '" + originalTerm + "' to save to backend.");
+                // If there are no selected items for this term, maybe we should send an empty list to clear history for this term?
+                // For now, we'll just not send the request if the list is empty.
+                return;
+            }
+
+            const dataToSave = {
+                original_term: originalTerm,
+                selected_icds: selectedItemsForTerm, // This is already a list of {code, title}
+                was_fuzzy: wasFuzzy,
+                fuzzy_matched_term: wasFuzzy ? fuzzyMatchedTerm : null
+            };
+
+            console.log("Sending data to backend /save_selection:", dataToSave);
+
+            $.ajax({
+                url: '/save_selection',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(dataToSave),
+                success: function (response) {
+                    console.log("Backend save successful:", response.message);
+                    // Optionally show a small transient success message on the UI
+                },
+                error: function (xhr, status, error) {
+                    console.error("Backend save failed:", status, error, xhr.responseText);
+                    alert("Failed to save selections to history: " + (xhr.responseJSON ? xhr.responseJSON.message : error));
+                }
+            });
+        }
+
+
+        // --- Render Selected Diagnoses at the Top ---
+        // --- Render Selected Diagnoses at the Top ---
+        function renderSelectedDiagnoses() {
+            const displayArea = $('#selected-diagnoses-display ul');
+            displayArea.empty(); // Clear current list
+
+            if (selectedDiagnoses.length > 0) {
+                $('#selected-diagnoses-display').show(); // Show the display area
+                selectedDiagnoses.forEach(item => {
+                    // Get item properties, providing defaults
+                    const originalTerm = item.original_term || 'N/A';
+                    const title = item.title || 'N/A';
+                    const code = item.code || 'N/A';
+                    const synonyms = Array.isArray(item.synonyms) ? item.synonyms : [];
+
+                    // Generate HTML for synonyms if they exist
+                    // Synonyms are inserted as text below (never as HTML) so stored values cannot inject markup
+                    const hasSynonyms = synonyms.length > 0;
+
+                    // Stringify synonyms array for data attribute
+                    const synonymsData = JSON.stringify(synonyms);
+
+                    // Create the list item element using jQuery for safer content setting
+                    const listItem = $('<li>').addClass('list-group-item d-flex justify-content-between align-items-center');
+
+                    // Set data attributes - jQuery's .data() is better for objects/arrays,
+                    // but setting attributes directly requires careful string handling.
+                    // Let's set the attributes directly as strings for consistency with previous code structure,
+                    // ensuring basic escaping for attribute values if needed, but primarily relying on JSON.stringify for synonyms.
+                    // Basic attribute value escaping (replace " with &quot;) might be necessary for general safety.
+                    // Let's use a simple replace for now, or rely on JSON.stringify's output being mostly safe within single quotes.
+                    // Sticking to JSON.stringify for synonyms and wrapping in single quotes for the attribute value.
+                    // Need to ensure single quotes *within* the JSON string are handled if using single quotes for the attribute.
+                    // Using jQuery's .attr() or .data() after creation is safer than template literal for attributes.
+
+                    // Build the inner HTML content first
+                    const contentDiv = $('<div>');
+                    contentDiv.append($('<strong>').text(originalTerm + ' | ')); // Use .text() for escaping
+                    contentDiv.append($('<span>').text(title + ' | ')); // Use .text() for escaping
+                    contentDiv.append($('<span>').text(code)); // Use .text() for escaping
+
+                    if (hasSynonyms) {
+                        contentDiv.append(
+                            $('<br>'),
+                            $('<small>').addClass('text-muted selected-synonyms').text('Synonyms: ' + synonyms.join(', '))
+                        );
+                    }
+
+                    // Add the remove icon
+                    const removeIcon = $('<i>').addClass('fas fa-times-circle remove-selected').attr('title', 'Remove');
+
+
+                    // Append content and icon to the list item
+                    listItem.append(contentDiv, removeIcon);
+
+                    // Set data attributes using .attr() or .data() after creation is safer
+                    // .data() is better for complex objects/arrays
+                    listItem.data('code', code);
+                    listItem.data('original-term', originalTerm);
+                    listItem.data('title', title);
+                    listItem.data('synonyms', synonyms); // Store the actual array/object directly
+
+                    // Append the list item to the display area
+                    displayArea.append(listItem);
+                });
+            } else {
+                $('#selected-diagnoses-display').hide(); // Hide if no items selected
+            }
+        }
+        // --- Add/Remove Diagnosis to/from Selected List ---
+        function toggleSelect(item) {
+            // Check if item already exists in selectedDiagnoses based on code and original_term
+            // original_term is included in the check to differentiate selections originating from different searches
+            const index = selectedDiagnoses.findIndex(
+                selectedItem => selectedItem.code === item.code && selectedItem.original_term === item.original_term
+            );
+
+            if (index === -1) {
+                // Item not found, add it
+                // Ensure the item object has all necessary properties (code, title, original_term)
+                // before adding to prevent saving incomplete data
+                // Check explicitly for undefined original_term as it's a key part of the identifier
+                if (item && item.code && item.title && item.original_term !== undefined) {
+                    selectedDiagnoses.push(item);
+                    console.log("Added item to selected:", item);
+                } else {
+                    console.warn("Attempted to add item with missing data:", item);
+                }
+
+            } else {
+                // Item found, remove it
+                selectedDiagnoses.splice(index, 1);
+                console.log("Removed item from selected:", item);
+            }
+
+            saveSelectedDiagnoses(); // Always save changes to localStorage
+            renderSelectedDiagnoses(); // Always update the display on the page
+
+            // --- Trigger Backend Save After Toggling Selection ---
+            // Get the selections associated with the original term of the item that was just toggled
+            const originalTermOfToggledItem = item.original_term;
+            const selectedForThisTerm = selectedDiagnoses.filter(selectedItem =>
+                selectedItem.original_term === originalTermOfToggledItem
+            );
+
+            // Format selected_icds as a list of {code, title} for the backend
+            const selectedIcdsForSaving = selectedForThisTerm.map(selectedItem => ({
+                code: selectedItem.code,
+                title: selectedItem.title
+            }));
+
+            // Determine the fuzzy info relevant to this original term.
+            // We use the global last search info, assuming this toggle happened
+            // while results from that search were displayed. This is a simplification.
+            // A more robust approach would store fuzzy info per original term if needed.
+            const fuzzyMatchedTermForSave = (originalTermOfToggledItem === lastOriginalSearchTerm && wasLastSearchFuzzy) ? lastFuzzyMatchedTerm : null;
+            const wasFuzzyForSave = (originalTermOfToggledItem === lastOriginalSearchTerm && wasLastSearchFuzzy);
+
+
+            // Call the backend save function
+            saveSelectionsToBackend(
+                originalTermOfToggledItem,
+                selectedIcdsForSaving,
+                fuzzyMatchedTermForSave,
+                wasFuzzyForSave
+            );
+        }
+
+
+        // --- Typeahead (Autocomplete) Setup ---
+        $(document).ready(function () {
+            // Remove any previous typeahead initialization
+            $('#diagnosis-search-input').typeahead('destroy');
+
+            // Create a suggestions dropdown container
+
+            // Create a suggestions dropdown container
+            if ($('#custom-autocomplete-dropdown').length === 0) {
+                // Insert the dropdown right after the input but still within the input-group
+                $('#diagnosis-search-input').after('<div id="custom-autocomplete-dropdown" class="autocomplete-dropdown"></div>');
+                $('#custom-autocomplete-dropdown').hide();
+            }
+            // Handle input changes
+            $('#diagnosis-search-input').on('input', function () {
+                const query = $(this).val().trim();
+
+                if (query.length >= 2) {
+                    // Make AJAX request
+                    $.ajax({
+                        url: '/autocomplete?query=' + encodeURIComponent(query),
+                        type: 'GET',
+                        dataType: 'json',
+                        success: function (data) {
+                            console.log("Received autocomplete data:", data);
+
+                            const dropdown = $('#custom-autocomplete-dropdown');
+
+                            // Clear previous content
+                            dropdown.empty();
+
+                            if (data && data.length > 0) {
+                                // Create suggestion items
+                                data.forEach(function (item) {
+                                    $('<div class="autocomplete-item"></div>')
+                                        .text(item)
+                                        .on('click', function () {
+                                            $('#diagnosis-search-input').val(item);
+                                            dropdown.hide();
+                                        })
+                                        .appendTo(dropdown);
+                                });
+
+                                // Show dropdown
+                                dropdown.show();
+                            } else {
+                                // Show no results message
+                                dropdown.append('<div class="no-results">No matches found</div>');
+                                dropdown.show();
+                            }
+                        },
+                        error: function (xhr, status, error) {
+                            console.error("Autocomplete error:", status, error);
+                            $('#custom-autocomplete-dropdown').hide();
+                        }
+                    });
+                } else {
+                    $('#custom-autocomplete-dropdown').hide();
+                }
+            });
+
+            // Hide dropdown when clicking outside
+            $(document).on('click', function (e) {
+                if (!$(e.target).closest('#diagnosis-search-input, #custom-autocomplete-dropdown').length) {
+                    $('#custom-autocomplete-dropdown').hide();
+                }
+            });
+
+            // Handle keyboard navigation in the dropdown
+            $('#diagnosis-search-input').on('keydown', function (e) {
+                const dropdown = $('#custom-autocomplete-dropdown');
+                const items = dropdown.find('.autocomplete-item');
+                const current = dropdown.find('.selected');
+
+                if (dropdown.is(':visible')) {
+                    if (e.which === 40) { // Down arrow
+                        e.preventDefault();
+                        if (current.length === 0) {
+                            items.first().addClass('selected');
+                        } else {
+                            current.removeClass('selected');
+                            current.next('.autocomplete-item').addClass('selected');
+                        }
+                    } else if (e.which === 38) { // Up arrow
+                        e.preventDefault();
+                        if (current.length === 0) {
+                            items.last().addClass('selected');
+                        } else {
+                            current.removeClass('selected');
+                            current.prev('.autocomplete-item').addClass('selected');
+                        }
+                    } else if (e.which === 13) { // Enter
+                        e.preventDefault();
+                        if (current.length > 0) {
+                            $('#diagnosis-search-input').val(current.text());
+                            dropdown.hide();
+                        }
+                    } else if (e.which === 27) { // Escape
+                        dropdown.hide();
+                    }
+                }
+            });
+        });
+        // --- Handle Main Search Button Click or Enter Key ---
+        function performMainSearch() {
+            const searchTerm = $('#diagnosis-search-input').val().trim();
+            if (searchTerm === '') {
+                $('#search-results').html('<div class="alert alert-warning">Please enter a search term.</div>');
+                return;
+            }
+
+            // Set last search info at the start of a new search
+            lastOriginalSearchTerm = searchTerm;
+            lastFuzzyMatchedTerm = null; // Reset fuzzy info
+            wasLastSearchFuzzy = false; // Reset fuzzy flag
+
+            console.log("Performing main search for term:", lastOriginalSearchTerm);
+
+
+            $('#loading-spinner').show();
+            $('#search-results').empty(); // Clear previous results
+
+            $.ajax({
+                url: '/search_icd',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ term: searchTerm }),
+                success: function (htmlResult) {
+                    $('#search-results').html(htmlResult);
+
+                    // --- Extract fuzzy match info from the HTML response ---
+                    // Find the alert-info div which contains the fuzzy match message
+                    const fuzzyInfoDiv = $('#search-results .alert-info');
+                    if (fuzzyInfoDiv.length > 0) {
+                        wasLastSearchFuzzy = true;
+                        // Extract the fuzzy matched term from the bold tag in the message
+                        const boldTerm = fuzzyInfoDiv.find('strong').text();
+                        if (boldTerm) {
+                            lastFuzzyMatchedTerm = boldTerm.trim();
+                        }
+                        console.log("Search results loaded. Fuzzy match detected. Matched term:", lastFuzzyMatchedTerm);
+                    } else {
+                        wasLastSearchFuzzy = false;
+                        lastFuzzyMatchedTerm = null;
+                        console.log("Search results loaded. No fuzzy match detected.");
+                    }
+
+
+                    // --- Check/Uncheck checkboxes based on selectedDiagnoses ---
+                    // This loop now correctly uses the globally scoped selectedDiagnoses
+                    selectedDiagnoses.forEach(selectedItem => {
+                        // Find the checkbox in the *newly loaded* search results
+                        // using data attributes to match the selected item
+                        // Use optional chaining or checks in case data attributes are missing on old data
+                        const dataCode = selectedItem.code || '';
+                        const dataOriginalTerm = selectedItem.original_term || '';
+
+                        if (dataCode && dataOriginalTerm !== '') { // Only try to check if we have code and original term
+                            findResultCheckboxes(dataCode, dataOriginalTerm).prop('checked', true);
+                        } else {
+                            console.warn("Skipping checkbox check for item with incomplete data:", selectedItem);
+                        }
+                    });
+                },
+                error: function (xhr, status, error) {
+                    $('#search-results').html('<div class="alert alert-danger">Error during search. Please try again.</div>');
+                    console.error("Search error:", status, error, xhr.responseText);
+                    // Reset last search info on error as results might be incomplete/missing
+                    lastOriginalSearchTerm = '';
+                    lastFuzzyMatchedTerm = null;
+                    wasLastSearchFuzzy = false;
+                },
+                complete: function () {
+                    $('#loading-spinner').hide();
+                }
+            });
+        }
+
+        $('#search-button').on('click', performMainSearch);
+
+        $('#diagnosis-search-input').on('keypress', function (event) {
+            // Trigger search on Enter key unless Typeahead dropdown is open
+            if (event.which === 13 && !$('.tt-menu').is(':visible')) {
+                event.preventDefault(); // Prevent default form submission
+                performMainSearch();
+            }
+        });
+
+        // --- Handle Checkbox Changes in Search Results (Triggers Save) ---
+        // Use event delegation for checkboxes in search results as they are dynamically loaded
+        $('#search-results').on('change', '.icd-select-checkbox', function () {
+            const checkbox = $(this);
+            const item = {
+                code: checkbox.data('code'),
+                title: checkbox.data('title'),
+                original_term: checkbox.data('original-term') // Get the original search term this result came from
+            };
+            // toggleSelect handles adding/removing and updating display/localStorage
+            toggleSelect(item);
+
+            // --- Immediately Trigger Backend Save for this original term ---
+            // Get the selections associated with the original term of the item that was just toggled
+            const originalTermOfToggledItem = item.original_term;
+            const selectedForThisTerm = selectedDiagnoses.filter(selectedItem =>
+                selectedItem.original_term === originalTermOfToggledItem
+            );
+
+            // Format selected_icds as a list of {code, title} for the backend
+            const selectedIcdsForSaving = selectedForThisTerm.map(selectedItem => ({
+                code: selectedItem.code,
+                title: selectedItem.title
+            }));
+
+            // Determine the fuzzy info relevant to this original term.
+            // We use the global last search info, assuming this toggle happened
+            // while results from that search were displayed. This is a simplification.
+            // A more robust approach would store fuzzy info per original term if needed.
+            const fuzzyMatchedTermForSave = (originalTermOfToggledItem === lastOriginalSearchTerm && wasLastSearchFuzzy) ? lastFuzzyMatchedTerm : null;
+            const wasFuzzyForSave = (originalTermOfToggledItem === lastOriginalSearchTerm && wasLastSearchFuzzy);
+
+            // Call the backend save function
+            saveSelectionsToBackend(
+                originalTermOfToggledItem,
+                selectedIcdsForSaving,
+                fuzzyMatchedTermForSave,
+                wasFuzzyForSave
+            );
+        });
+
+        // --- Handle Removing Selected Diagnosis from the Top Display ---
+        $('#selected-diagnoses-display ul').on('click', '.remove-selected', function () {
+            const listItem = $(this).closest('li');
+            const itemToRemove = {
+                code: listItem.data('code'),
+                original_term: listItem.data('original-term') // Need original_term to find in selectedDiagnoses
+                // title is not strictly needed for removal based on findIndex logic
+            };
+
+            // Basic validation before attempting removal
+            if (itemToRemove.code && itemToRemove.original_term !== undefined) {
+                // toggleSelect will remove the item and update display/localStorage
+                toggleSelect(itemToRemove); // This will also trigger saveSelectionsToBackend internally
+
+                // Optional: Uncheck the corresponding checkbox in search results if visible
+                // Need both code and original_term to uniquely identify the checkbox
+                findResultCheckboxes(itemToRemove.code, itemToRemove.original_term).prop('checked', false);
+            } else {
+                console.warn("Cannot remove item due to missing data attributes on list item:", itemToRemove);
+                // alert("Error removing item. Please clear all selected diagnoses if the issue persists."); // Avoid double alerts
+            }
+
+        });
+
+
+        // --- Handle Clear All Selected Button ---
+        $('#clear-selected-button').on('click', function () {
+            if (selectedDiagnoses.length === 0) {
+                alert("No diagnoses currently selected.");
+                return;
+            }
+
+            if (confirm("Are you sure you want to clear ALL selected diagnoses? This cannot be undone.")) {
+                // Optional: Before clearing localStorage, you could send an empty selection for each
+                // original term to the backend to clear its history too. This adds complexity.
+                // For now, clearing localStorage on the frontend doesn't clear the .jsonl file history.
+
+                selectedDiagnoses = []; // Empty the array
+                saveSelectedDiagnoses(); // Clear localStorage
+                renderSelectedDiagnoses(); // Update display (will hide the section)
+
+                // Also uncheck all checkboxes in the current search results display if visible
+                $('#search-results input[type="checkbox"]').prop('checked', false);
+
+                alert("All selected diagnoses cleared from this session and localStorage.");
+            }
+        });
+
+
+    </script>
+</body>
+
+</html>
